@@ -16,7 +16,7 @@ jobs:
           cd sever
           lb config --distribution trixie --archive-areas "main contrib non-free-firmware" --bootappend-live "boot=live components locales=ru_RU.UTF-8 keyboard-layouts=us,ru keyboard-options=grp:alt_shift_toggle"
           mkdir -p config/package-lists config/hooks/normal config/includes.chroot/usr/share/backgrounds/sever config/includes.chroot/usr/share/glib-2.0/schemas
-          echo "cinnamon-core lightdm firefox-esr firefox-esr-l10n-ru librsvg2-common network-manager-gnome task-russian firmware-linux" > config/package-lists/sever.list.chroot
+          echo "cinnamon-core lightdm firefox-esr firefox-esr-l10n-ru librsvg2-common network-manager-gnome task-russian firmware-linux vlc smplayer mpv curl gnupg" > config/package-lists/sever.list.chroot
           cat > config/includes.chroot/usr/share/backgrounds/sever/aurora.svg <<'SVG'
           <svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1600 900"><defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#0b1a2e"/><stop offset="1" stop-color="#173a56"/></linearGradient><filter id="f" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="35"/></filter></defs><rect width="1600" height="900" fill="url(#s)"/><g fill="none" filter="url(#f)" opacity=".7"><path d="M-50 380C300 80 600 480 950 220S1450 200 1700 60" stroke="#54f0b5" stroke-width="90"/><path d="M-50 500C350 250 700 560 1100 330S1500 330 1700 240" stroke="#7c6cf0" stroke-width="50"/></g><path d="M0 660L260 520 470 650 760 460 1060 670 1330 540 1600 660V900H0z" fill="#173a56" opacity=".8"/><path d="M0 780C400 650 700 860 1100 740S1500 740 1600 720V900H0z" fill="#07121f"/></svg>
           SVG
@@ -27,6 +27,19 @@ jobs:
           [org.cinnamon]
           panels-enabled=['1:0:left']
           CFG
+          cat > config/hooks/normal/8000-browsers.hook.chroot <<'HOOK'
+          #!/bin/sh
+          export DEBIAN_FRONTEND=noninteractive
+          echo "opera-stable opera-stable/add-deb-source boolean false" | debconf-set-selections
+          curl -fsSL https://deb.opera.com/archive.key | gpg --dearmor -o /usr/share/keyrings/opera-browser.gpg
+          echo "deb [signed-by=/usr/share/keyrings/opera-browser.gpg] https://deb.opera.com/opera-stable/ stable non-free" > /etc/apt/sources.list.d/opera.list
+          curl -fsSL https://repo.yandex.ru/yandex-browser/YANDEX-BROWSER-KEY.GPG | gpg --dearmor -o /usr/share/keyrings/yandex-browser.gpg
+          echo "deb [signed-by=/usr/share/keyrings/yandex-browser.gpg] https://repo.yandex.ru/yandex-browser/deb stable main" > /etc/apt/sources.list.d/yandex-browser.list
+          apt-get update || true
+          apt-get install -y opera-stable || echo "ОШИБКА: Opera не установилась"
+          apt-get install -y yandex-browser-stable || echo "ОШИБКА: Яндекс Браузер не установился"
+          HOOK
+          chmod +x config/hooks/normal/8000-browsers.hook.chroot
           printf '#!/bin/sh\nglib-compile-schemas /usr/share/glib-2.0/schemas/\n' > config/hooks/normal/9000-sever.hook.chroot
           chmod +x config/hooks/normal/9000-sever.hook.chroot
           lb build
@@ -37,3 +50,4 @@ jobs:
           path: sever/*.iso
           if-no-files-found: error
           retention-days: 7
+
